@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Face Recognition</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; padding-top: 50px; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        input[type="text"] { width: 90%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; }
+        video, canvas { border: 1px solid #ddd; border-radius: 4px; margin-bottom: 10px; background: #000; }
+        button { background-color: #008CBA; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; margin: 5px; width: 95%; }
+        button:hover { background-color: #007bb5; }
+        #message { margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Login with Face</h2>
+        <form id="loginForm">
+            <input type="text" id="username" placeholder="Username" required>
+            
+            <video id="video" width="300" height="200" autoplay></video>
+            <canvas id="canvas" width="300" height="200" style="display:none;"></canvas>
+            
+            <button type="button" id="captureBtn">Capture Face</button>
+            <button type="submit">Login</button>
+        </form>
+        <div id="message"></div>
+        <p>New user? <a href="/register/">Sign up here</a></p>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const loginForm = document.getElementById('loginForm');
+        const messageDiv = document.getElementById('message');
+        let capturedImage = null;
+
+        // Access WebCam
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { messageDiv.innerText = "Camera access denied or unavailable."; });
+
+        // Capture Frame
+        captureBtn.addEventListener('click', () => {
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            capturedImage = canvas.toDataURL('image/jpeg');
+            messageDiv.innerText = "Face captured successfully!";
+            messageDiv.style.color = "green";
+        });
+
+        // Submit Form
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!capturedImage) {
+                messageDiv.innerText = "Please capture your face first.";
+                messageDiv.style.color = "red";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('username', document.getElementById('username').value);
+            formData.append('face_image', capturedImage);
+
+            const response = await fetch('/login-api/', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+            messageDiv.innerText = data.message;
+            messageDiv.style.color = data.status === 'success' ? 'green' : 'red';
+        });
+    </script>
+</body>
+</html>
